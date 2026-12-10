@@ -1,0 +1,18 @@
+<svg width="44" height="44" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="IdeaVerse logo">
+  <defs>
+    <linearGradient id="ivg" x1="4" y1="4" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5146E5"/>
+      <stop offset="1" stop-color="#8067F5"/>
+    </linearGradient>
+    <linearGradient id="ivg2" x1="16" y1="14" x2="30" y2="32" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="1" stop-color="#D7D2FF"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="40" height="40" rx="14" fill="url(#ivg)"/>
+  <path d="M22 11.5C17.3056 11.5 13.5 15.126 13.5 19.6C13.5 22.371 14.959 24.814 17.2 26.34C17.93 26.838 18.35 27.67 18.35 28.56V29.5H25.65V28.56C25.65 27.67 26.07 26.838 26.8 26.34C29.041 24.814 30.5 22.371 30.5 19.6C30.5 15.126 26.6944 11.5 22 11.5Z" fill="url(#ivg2)"/>
+  <path d="M18.5 31.5H25.5" stroke="white" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M19.8 33.8H24.2" stroke="white" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="22" cy="19.2" r="2.3" fill="#20BFA9" fill-opacity="0.9"/>
+  <path d="M22 16.2V14.8M24.8 17.4L25.8 16.4M25.6 20.1H27M18.4 20.1H16.8M19.2 17.4L18.2 16.4" stroke="#5146E5" stroke-width="1.1" stroke-linecap="round"/>
+</svg>
