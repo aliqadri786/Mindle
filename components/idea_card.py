@@ -43,7 +43,7 @@ def render_idea_card(post: dict, base_url: str = "") -> None:
     status = str(post.get("ai_status", "") or "")
     likes = int(post.get("likes_count", 0) or 0)
     liked = bool(post.get("viewer_has_liked"))
-    content_html = post.get("original_content", "") or ""
+    content_html = html.unescape(post.get("original_content", "") or "")
 
     ai_block = ""
     if ai_text:

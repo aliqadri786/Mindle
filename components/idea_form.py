@@ -74,7 +74,7 @@ def render_idea_form(title: str = "What's on your mind?") -> tuple[str, str, boo
         st.markdown('<div class="iv-field-label">Your idea</div>', unsafe_allow_html=True)
 
         editor_key = get_state("form_idea_key", "idea_editor_1")
-        editor_value = _editor(value=get_state("form_idea_html", ""), key=editor_key)
+        editor_value = html.unescape(_editor(value=get_state("form_idea_html", ""), key=editor_key) or "")
         set_state("form_idea_html", editor_value)
 
         plain = html_to_plain_text(editor_value)
