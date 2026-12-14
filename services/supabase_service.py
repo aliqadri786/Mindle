@@ -130,13 +130,17 @@ class SupabaseService:
             return ServiceResult(False, None, "Supabase is not configured.")
         try:
             client = self.get_client()
-            resp = (
-                client.table("posts")
-                .update({"ai_summary": ai_summary, "ai_status": ai_status})
-                .eq("id", post_id)
-                .execute()
-            )
-            data = self._first(resp)
+            # SECURITY DEFINER RPC: the publishable key may update AI fields only.
+            resp = client.rpc(
+                "set_post_ai_summary",
+                {
+                    "p_post_id": post_id,
+                    "p_summary": ai_summary or "",
+                    "p_status": ai_status,
+                },
+            ).execute()
+            post_result = self.get_post_by_id(post_id)
+            data = post_result.data if post_result.ok else None
             return ServiceResult(True, data)
         except Exception as exc:  # noqa: BLE001
             logger.exception("update_post_ai failed")

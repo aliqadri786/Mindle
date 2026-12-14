@@ -4,4 +4,7 @@ groq>=0.11.0
 bleach>=6.1.0
 beautifulsoup4>=4.12.0
 python-dotenv>=1.0.0
+tinycss2>=1.2.0
+numpy<2
+pyarrow>=14.0.0,<25
 streamlit-quill>=0.0.3

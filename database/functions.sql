@@ -93,6 +93,39 @@ revoke all on function public.toggle_like(uuid) from public;
 grant execute on function public.toggle_like(uuid) to authenticated;
 
 -- ---------------------------------------------------------------------------
+-- Set AI summary (separate from original content)
+-- SECURITY DEFINER so the publishable anon key can update only AI fields.
+-- ---------------------------------------------------------------------------
+create or replace function public.set_post_ai_summary(
+    p_post_id uuid,
+    p_summary text,
+    p_status text
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+    if p_status not in ('pending', 'completed', 'failed', 'skipped') then
+        raise exception 'Invalid AI status' using errcode = '22023';
+    end if;
+    if char_length(coalesce(p_summary, '')) > 4000 then
+        raise exception 'AI summary is too long' using errcode = '22023';
+    end if;
+
+    update public.posts
+       set ai_summary = nullif(btrim(coalesce(p_summary, '')), ''),
+           ai_status = p_status
+     where id = p_post_id
+       and is_published = true;
+end;
+$$;
+
+revoke all on function public.set_post_ai_summary(uuid, text, text) from public;
+grant execute on function public.set_post_ai_summary(uuid, text, text) to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
 -- Feed RPC: posts with viewer like state (efficient single query)
 -- ---------------------------------------------------------------------------
 create or replace function public.get_posts_feed(

@@ -24,21 +24,24 @@ TOOLBAR = [
 def _editor(value: str = "", key: str = "idea_editor") -> str:
     try:
         from streamlit_quill import st_quill
-    except Exception as exc:  # pragma: no cover
+
+        return st_quill(
+            value=value,
+            placeholder="Write your idea here. What problem could it solve? What makes it exciting?",
+            html=True,
+            toolbar=TOOLBAR,
+            key=key,
+            readonly=False,
+        ) or ""
+    except Exception:  # pragma: no cover
         if st is not None:
             st.markdown(
                 '<div class="iv-notice error">Rich-text editor unavailable. '
-                "Please install <code>streamlit-quill</code> from requirements.txt.</div>",
+                "Please install all packages in <code>requirements.txt</code> "
+                "(including <code>pyarrow</code>).</div>",
                 unsafe_allow_html=True,
             )
         return ""
-    return st_quill(
-        value=value,
-        placeholder="Write your idea here. What problem could it solve? What makes it exciting?",
-        toolbar=TOOLBAR,
-        key=key,
-        readonly=False,
-    ) or ""
 
 
 def render_idea_form(title: str = "What's on your mind?") -> tuple[str, str, bool]:

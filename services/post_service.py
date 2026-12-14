@@ -43,7 +43,7 @@ class PostService:
         create_result = self.supabase.create_post(
             author_name=name_result.value,
             original_content=idea_result.html,
-            original_plaintext=idea_result.plain,
+            original_plaintext=idea_result.plain_text,
             ai_summary=None,
             ai_status="pending",
         )
@@ -55,7 +55,7 @@ class PostService:
         post.setdefault("viewer_has_liked", False)
 
         # 3) Generate AI summary
-        ai_result = self.groq.generate_idea_summary(idea_result.plain, name_result.value)
+        ai_result = self.groq.generate_idea_summary(idea_result.plain_text, name_result.value)
 
         # 4) Persist AI result separately
         update_result = self.supabase.update_post_ai(
@@ -74,7 +74,8 @@ class PostService:
 
         warning = ""
         if not ai_result.ok:
-            warning = ai_result.error or "Your idea was published, but the AI explanation is unavailable right now."
+            detail = ai_result.error or "Your idea was published, but the AI explanation is unavailable right now."
+            warning = f"{detail} Your original idea has been published safely."
 
         return SubmitResult(True, post=post, warning=warning, ai_status=post.get("ai_status", "pending"))
 

@@ -139,10 +139,9 @@ def _handle_actions() -> None:
         st.session_state["pending_share"] = None
         try:
             st.query_params["post"] = str(pending_share)
-            st.code(f"?view=explore&post={pending_share}", language="text")
-            flash("info", "Share link ready — copy the link above.")
+            flash("info", f"Share link: ?view=explore&post={pending_share}")
         except Exception:
-            pass
+            flash("info", f"Share this idea with its link: {pending_share}")
         st.rerun()
 
     pending_like = get_state("pending_like")
