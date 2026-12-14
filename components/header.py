@@ -1,4 +1,4 @@
-"""Header component."""
+"""Header component — single navigation, same-tab."""
 
 from __future__ import annotations
 
@@ -24,20 +24,22 @@ def render_header() -> None:
     active = get_state("active_view", "home")
 
     def nav_class(view: str) -> str:
-        return "iv-nav-link active" if active == view else "iv-nav-link"
+        base = "iv-nav-link"
+        if view == "share":
+            return f"{base} iv-nav-cta"
+        return f"{base} active" if active == view else base
 
     st.markdown(
         f"""
         <div class="iv-header">
-          <a class="iv-brand" href="?view=home" aria-label="IdeaVerse home">
+          <a class="iv-brand" href="?view=home" target="_self" aria-label="IdeaVerse home">
             <span>{LOGO_SVG}</span>
             <span class="iv-brand-name">Idea<span>Verse</span></span>
           </a>
           <nav class="iv-nav">
-            <a class="{nav_class('explore')}" href="?view=explore">Explore Ideas</a>
-            <a class="{nav_class('share')}" href="?view=share">Share an Idea</a>
-            <a class="{nav_class('about')}" href="?view=about">About</a>
-            <a class="iv-nav-link iv-nav-cta" href="?view=share">Share Your Idea</a>
+            <a class="{nav_class('explore')}" href="?view=explore" target="_self">Explore Ideas</a>
+            <a class="{nav_class('share')}" href="?view=share" target="_self">Share an Idea</a>
+            <a class="{nav_class('about')}" href="?view=about" target="_self">About</a>
           </nav>
         </div>
         """,

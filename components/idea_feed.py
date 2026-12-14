@@ -39,37 +39,28 @@ def render_sort_control(on_sort_change) -> None:
     current = get_state("feed_sort", "latest")
     labels = list(SORT_OPTIONS.keys())
     index = labels.index(REVERSE_SORT.get(current, "Latest Ideas")) if REVERSE_SORT.get(current) in labels else 0
-
-    left, right = st.columns([1, 2], gap="medium")
-    with left:
-        st.markdown('<div class="iv-sort-label">Sort by</div>', unsafe_allow_html=True)
-    with right:
-        choice = st.selectbox(
-            "Sort ideas",
-            options=labels,
-            index=index,
-            key="feed_sort_select",
-            label_visibility="collapsed",
-        )
-        selected = SORT_OPTIONS[choice]
-        if selected != current:
-            set_state("feed_sort", selected)
-            on_sort_change(selected)
+    choice = st.segmented_control(
+        "Sort ideas",
+        options=labels,
+        default=labels[index],
+        key="feed_sort_segmented",
+        label_visibility="collapsed",
+    )
+    selected = SORT_OPTIONS[choice]
+    if selected != current:
+        set_state("feed_sort", selected)
+        on_sort_change(selected)
 
 
 def render_feed(posts: list[dict], *, has_more: bool, loading: bool, error: str = "") -> None:
     if st is None:
         return
     if loading and not posts:
-        with st.spinner("Loading ideas…"):
-            st.markdown('<div style="height:120px"></div>', unsafe_allow_html=True)
         return
 
     if error:
-        import html
-
         st.markdown(
-            f'<div class="iv-notice error">{html.escape(error)}</div>',
+            f'<div class="iv-notice error">{html_escape(error)}</div>',
             unsafe_allow_html=True,
         )
         return
@@ -87,10 +78,9 @@ def render_feed(posts: list[dict], *, has_more: bool, loading: bool, error: str 
         )
         return
 
-    st.markdown('<div class="iv-feed">', unsafe_allow_html=True)
+    # Each card is wrapped in its own st.container (see idea_card.py) for premium styling.
     for post in posts:
         render_idea_card(post)
-    st.markdown("</div>", unsafe_allow_html=True)
 
     if has_more:
         c1, c2, c3 = st.columns([1, 1.4, 1])
@@ -103,3 +93,9 @@ def render_feed(posts: list[dict], *, has_more: bool, loading: bool, error: str 
             '<p class="iv-muted" style="text-align:center;margin-top:1.5rem;font-size:.88rem;">You are all caught up.</p>',
             unsafe_allow_html=True,
         )
+
+
+def html_escape(value: str) -> str:
+    import html
+
+    return html.escape(value or "")

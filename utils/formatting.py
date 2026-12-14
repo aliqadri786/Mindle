@@ -54,6 +54,27 @@ def format_short_date(value: Any) -> str:
     return dt.strftime("%b %d, %Y").replace(" 0", " ")
 
 
+def format_relative_date(value: Any) -> str:
+    dt = parse_datetime(value)
+    if dt is None:
+        return ""
+    now = datetime.now(timezone.utc)
+    delta = now - dt
+    secs = int(delta.total_seconds())
+    if secs < 60:
+        return "just now"
+    mins = secs // 60
+    if mins < 60:
+        return f"{mins}m ago"
+    hours = mins // 60
+    if hours < 24:
+        return f"{hours}h ago"
+    days = hours // 24
+    if days < 7:
+        return f"{days}d ago"
+    return dt.strftime("%b %d, %Y")
+
+
 def initials(name: str) -> str:
     parts = [p for p in (name or "").strip().split() if p]
     if not parts:

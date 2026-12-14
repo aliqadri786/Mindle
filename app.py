@@ -5,12 +5,19 @@ Run with: streamlit run app.py
 
 from __future__ import annotations
 
+import html as _html
+import json
 import logging
 
 try:
     import streamlit as st
 except Exception:  # pragma: no cover
     st = None  # type: ignore
+
+try:
+    import streamlit.components.v1 as components
+except Exception:  # pragma: no cover
+    components = None  # type: ignore
 
 from components import footer, header, hero, idea_feed, idea_form, statistics
 from config import get_settings, has_groq, missing_config
@@ -65,9 +72,10 @@ def _render_flash() -> None:
         return
     level = msg.get("level", "info")
     text = msg.get("message", "")
-    import html
-
-    st.markdown(f'<div class="iv-notice {html.escape(level)}">{html.escape(text)}</div>', unsafe_allow_html=True)
+    st.markdown(
+        f'<div class="iv-notice {_html.escape(level)}">{_html.escape(text)}</div>',
+        unsafe_allow_html=True,
+    )
 
 
 def _load_stats(force: bool = False) -> None:
@@ -208,6 +216,58 @@ def _render_config_notice() -> None:
         )
 
 
+def render_share_panel() -> None:
+    """Show a copy-to-clipboard share link for the selected idea."""
+    if st is None:
+        return
+    url = get_state("share_url")
+    if not url:
+        return
+    title = get_state("share_title") or ""
+    base = ""
+    try:
+        cu = getattr(getattr(st, "context", None), "url", None)
+        base = str(cu or "").rstrip("?")
+    except Exception:
+        pass
+    full = base + url
+
+    with st.container(key="share_panel"):
+        st.markdown(
+            f'<div class="iv-spacer-sm"></div><div class="iv-notice info">'
+            f'<strong>Share "{_html.escape(title)}"</strong> — copy the link below:</div>',
+            unsafe_allow_html=True,
+        )
+        c1, c2, c3 = st.columns([4, 1, 0.5])
+        with c1:
+            st.text_input("Link", value=full, key="share_link_input", label_visibility="collapsed")
+        with c2:
+            if components is not None:
+                components.html(
+                    f"""
+                    <button id="copybtn" style="background:#5146E5;color:#fff;border:none;padding:0.5rem 0.95rem;border-radius:8px;cursor:pointer;font-weight:700;font-family:Inter;white-space:nowrap">Copy</button>
+                    <script>
+                    (function(){{
+                      var btn = document.getElementById('copybtn');
+                      var text = {json.dumps(full)};
+                      btn.addEventListener('click', function(){{
+                        try {{ navigator.clipboard.writeText(text); }} catch (e) {{ }}
+                        btn.textContent = 'Copied!';
+                        btn.style.background = '#20BFA9';
+                        setTimeout(function(){{ btn.textContent='Copy'; btn.style.background='#5146E5'; }}, 1400);
+                      }});
+                    }})();
+                    </script>
+                    """,
+                    height=44,
+                )
+        with c3:
+            if st.button("Dismiss", key="dismiss_share_btn"):
+                st.session_state["share_url"] = None
+                st.session_state["share_title"] = None
+                st.rerun()
+
+
 def _render_about() -> None:
     st.markdown(
         """
@@ -231,6 +291,11 @@ def _render_about() -> None:
           <p>You can browse without an account. Likes are tied to a private anonymous identity
           so each person can like a post once — without ever asking you to sign up. All submitted
           HTML is sanitized to keep the community safe.</p>
+          <p style="margin-top:1.2rem">© 2026 IdeaVerse. Built by <strong>Ali Akbar</strong>. All rights reserved.</p>
+          <div style="margin-top:1.4rem">
+            <a class="iv-nav-link" href="https://github.com/aliqadri786/" target="_blank">&#10004;&nbsp; GitHub</a>
+            <a class="iv-nav-link" href="https://www.linkedin.com/in/ali-akbar-qadri/" target="_blank">&#128279;&nbsp; LinkedIn</a>
+          </div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -320,6 +385,7 @@ def main() -> None:
     header.render_header()
     _render_config_notice()
     _render_flash()
+    render_share_panel()
     view = get_state("active_view", "home")
     if view == "share":
         _render_share()
