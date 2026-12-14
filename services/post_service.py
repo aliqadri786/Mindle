@@ -137,3 +137,12 @@ class PostService:
             "likes_count": int((result.data or {}).get("likes_count", 0) or 0) if result.ok else None,
             "error": result.error,
         }
+
+    def toggle_share(self, post_id: str) -> dict[str, Any]:
+        result = self.supabase.toggle_share(post_id)
+        return {
+            "ok": result.ok,
+            "shared": bool((result.data or {}).get("shared")) if result.ok else False,
+            "shares_count": int((result.data or {}).get("shares_count", 0) or 0) if result.ok else None,
+            "error": result.error,
+        }

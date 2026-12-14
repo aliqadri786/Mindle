@@ -65,12 +65,40 @@ using (auth.uid() = user_id);
 -- No update policy on likes: likes are immutable toggles (insert/delete only).
 
 -- ---------------------------------------------------------------------------
+-- shares policies
+-- ---------------------------------------------------------------------------
+drop policy if exists "Public can read shares" on public.shares;
+create policy "Public can read shares"
+on public.shares
+for select
+to anon, authenticated
+using (true);
+
+drop policy if exists "Users can insert their own shares" on public.shares;
+create policy "Users can insert their own shares"
+on public.shares
+for insert
+to authenticated
+with check (auth.uid() = user_id);
+
+drop policy if exists "Users can delete their own shares" on public.shares;
+create policy "Users can delete their own shares"
+on public.shares
+for delete
+to authenticated
+using (auth.uid() = user_id);
+
+-- No update policy on shares: shares are immutable toggles (insert/delete only).
+
+-- ---------------------------------------------------------------------------
 -- Grants (least privilege; RLS still applies)
 -- ---------------------------------------------------------------------------
 grant usage on schema public to anon, authenticated;
 grant select, insert on public.posts to anon, authenticated;
 grant select, insert, delete on public.likes to anon, authenticated;
+grant select, insert, delete on public.shares to anon, authenticated;
 
 -- Do NOT grant update/delete on posts to anon/authenticated.
 revoke update, delete on public.posts from anon, authenticated;
 revoke update on public.likes from anon, authenticated;
+revoke update on public.shares from anon, authenticated;

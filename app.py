@@ -145,11 +145,20 @@ def _handle_actions() -> None:
     pending_share = get_state("pending_share")
     if pending_share:
         st.session_state["pending_share"] = None
-        try:
-            st.query_params["post"] = str(pending_share)
-            flash("info", f"Share link: ?view=explore&post={pending_share}")
-        except Exception:
-            flash("info", f"Share this idea with its link: {pending_share}")
+        result = SERVICE.toggle_share(str(pending_share))
+        if result["ok"]:
+            posts = list(get_state("feed_posts", []))
+            for p in posts:
+                if str(p.get("id")) == str(pending_share):
+                    p["viewer_has_shared"] = result["shared"]
+                    if result["shares_count"] is not None:
+                        p["shares_count"] = result["shares_count"]
+                    break
+            st.session_state["feed_posts"] = posts
+            st.session_state["stats_loaded"] = False
+        else:
+            flash("error", result["error"] or "Could not share this idea.")
+        st.session_state["share_url"] = _share_url(pending_share)
         st.rerun()
 
     pending_like = get_state("pending_like")
@@ -214,6 +223,10 @@ def _render_config_notice() -> None:
             """,
             unsafe_allow_html=True,
         )
+
+
+def _share_url(post_id: str) -> str:
+    return f"?view=explore&post={post_id}"
 
 
 def render_share_panel() -> None:

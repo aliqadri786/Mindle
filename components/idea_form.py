@@ -1,4 +1,4 @@
-"""Idea submission form component."""
+"""Idea submission form component — premium."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ def _editor(value: str = "", key: str = "idea_editor") -> str:
 
         return st_quill(
             value=value,
-            placeholder="Write your idea here. What problem could it solve? What makes it exciting?",
+            placeholder="Write your idea here. What problem does it solve? Why does it matter?",
             html=True,
             toolbar=TOOLBAR,
             key=key,
@@ -61,12 +61,14 @@ def render_idea_form(title: str = "What's on your mind?") -> tuple[str, str, boo
             unsafe_allow_html=True,
         )
 
+        st.markdown('<div class="iv-field-label">Your name</div>', unsafe_allow_html=True)
         name = st.text_input(
             "Your name",
             value=get_state("form_name", ""),
             max_chars=60,
             placeholder="e.g. Alex Morgan",
             key="form_name_input",
+            label_visibility="collapsed",
         )
         set_state("form_name", name)
 

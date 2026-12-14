@@ -1,4 +1,4 @@
-"""Header component — single navigation, same-tab."""
+"""Header component — premium navigation."""
 
 from __future__ import annotations
 

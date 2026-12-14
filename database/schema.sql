@@ -17,6 +17,8 @@ create table if not exists public.posts (
         check (ai_status in ('pending', 'completed', 'failed', 'skipped')),
     likes_count integer not null default 0
         constraint posts_likes_count_non_negative check (likes_count >= 0),
+    shares_count integer not null default 0
+        constraint posts_shares_count_non_negative check (shares_count >= 0),
     is_published boolean not null default true,
     created_at timestamptz not null default now(),
     updated_at timestamptz not null default now(),
@@ -44,6 +46,32 @@ create table if not exists public.likes (
 );
 
 comment on table public.likes is 'One like per anonymous authenticated user per post.';
+
+-- ---------------------------------------------------------------------------
+-- shares
+-- ---------------------------------------------------------------------------
+create table if not exists public.shares (
+    id uuid primary key default gen_random_uuid(),
+    post_id uuid not null references public.posts(id) on delete cascade,
+    user_id uuid not null,
+    created_at timestamptz not null default now(),
+    constraint shares_post_user_unique unique (post_id, user_id)
+);
+
+comment on table public.shares is 'One share per anonymous authenticated user per post.';
+
+-- ---------------------------------------------------------------------------
+-- shares
+-- ---------------------------------------------------------------------------
+create table if not exists public.shares (
+    id uuid primary key default gen_random_uuid(),
+    post_id uuid not null references public.posts(id) on delete cascade,
+    user_id uuid not null,
+    created_at timestamptz not null default now(),
+    constraint shares_post_user_unique unique (post_id, user_id)
+);
+
+comment on table public.shares is 'One share per anonymous authenticated user per post.';
 
 -- ---------------------------------------------------------------------------
 -- updated_at trigger

@@ -153,7 +153,7 @@ class SupabaseService:
             client = self.get_client()
             resp = (
                 client.table("posts")
-                .select("id,author_name,original_content,original_plaintext,ai_summary,ai_status,likes_count,created_at")
+                .select("id,author_name,original_content,original_plaintext,ai_summary,ai_status,likes_count,shares_count,created_at")
                 .eq("id", post_id)
                 .eq("is_published", True)
                 .limit(1)
@@ -189,7 +189,7 @@ class SupabaseService:
             client = self.get_client()
             query = (
                 client.table("posts")
-                .select("id,author_name,original_content,ai_summary,ai_status,likes_count,created_at")
+                .select("id,author_name,original_content,ai_summary,ai_status,likes_count,shares_count,created_at")
                 .eq("is_published", True)
             )
             if sort == "most_liked":
@@ -207,6 +207,7 @@ class SupabaseService:
             # Attach viewer_has_liked (best effort)
             user_id = self.get_user_id()
             liked_ids: set[str] = set()
+            shared_ids: set[str] = set()
             if user_id and rows:
                 post_ids = [r["id"] for r in rows if r.get("id")]
                 try:
@@ -220,9 +221,21 @@ class SupabaseService:
                     liked_ids = {str(r["post_id"]) for r in self._rows(likes_resp) if r.get("post_id")}
                 except Exception:
                     liked_ids = set()
+                try:
+                    shares_resp = (
+                        client.table("shares")
+                        .select("post_id")
+                        .eq("user_id", user_id)
+                        .in_("post_id", post_ids)
+                        .execute()
+                    )
+                    shared_ids = {str(r["post_id"]) for r in self._rows(shares_resp) if r.get("post_id")}
+                except Exception:
+                    shared_ids = set()
 
             for row in rows:
                 row["viewer_has_liked"] = str(row.get("id")) in liked_ids
+                row["viewer_has_shared"] = str(row.get("id")) in shared_ids
             return ServiceResult(True, rows)
         except Exception as exc:  # noqa: BLE001
             logger.exception("fetch_posts failed")
@@ -271,6 +284,35 @@ class SupabaseService:
     # ------------------------------------------------------------------
     # Likes
     # ------------------------------------------------------------------
+    def toggle_share(self, post_id: str) -> ServiceResult:
+        """Toggle share for the current anonymous user. Uses atomic RPC."""
+        if not self.configured:
+            return ServiceResult(False, None, "Supabase is not configured.")
+
+        auth = self.ensure_anonymous_user()
+        if not auth.ok:
+            return ServiceResult(False, None, auth.error)
+
+        try:
+            client = self.get_client()
+            resp = client.rpc("toggle_share", {"p_post_id": post_id}).execute()
+            row = self._first(resp)
+            if not row:
+                rows = self._rows(resp)
+                row = rows[0] if rows else None
+            if not row:
+                return ServiceResult(False, None, "Could not update share. Please try again.")
+            return ServiceResult(
+                True,
+                {
+                    "shared": bool(row.get("shared")),
+                    "shares_count": int(row.get("shares_count", 0) or 0),
+                },
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("toggle_share RPC failed")
+            return ServiceResult(False, None, self._friendly_error(exc, "update this share"))
+
     def toggle_like(self, post_id: str) -> ServiceResult:
         """Toggle like for the current anonymous user. Uses atomic RPC."""
         if not self.configured:

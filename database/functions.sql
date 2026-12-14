@@ -93,6 +93,96 @@ revoke all on function public.toggle_like(uuid) from public;
 grant execute on function public.toggle_like(uuid) to authenticated;
 
 -- ---------------------------------------------------------------------------
+-- Share count maintenance (atomic, server-side)
+-- ---------------------------------------------------------------------------
+create or replace function public.handle_share_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+    update public.posts
+    set shares_count = shares_count + 1
+    where id = new.post_id;
+    return new;
+end;
+$$;
+
+create or replace function public.handle_share_delete()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+    update public.posts
+    set shares_count = greatest(shares_count - 1, 0)
+    where id = old.post_id;
+    return old;
+end;
+$$;
+
+drop trigger if exists trg_shares_after_insert on public.shares;
+create trigger trg_shares_after_insert
+after insert on public.shares
+for each row
+execute function public.handle_share_insert();
+
+drop trigger if exists trg_shares_after_delete on public.shares;
+create trigger trg_shares_after_delete
+after delete on public.shares
+for each row
+execute function public.handle_share_delete();
+
+-- ---------------------------------------------------------------------------
+-- Toggle share (safe, atomic, idempotent)
+-- Returns: shared (bool), shares_count (int)
+-- ---------------------------------------------------------------------------
+create or replace function public.toggle_share(p_post_id uuid)
+returns table(shared boolean, shares_count integer)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+    v_user_id uuid;
+    v_existing uuid;
+    v_shares integer;
+begin
+    v_user_id := auth.uid();
+    if v_user_id is null then
+        raise exception 'Authentication required' using errcode = '42501';
+    end if;
+
+    if not exists (select 1 from public.posts p where p.id = p_post_id and p.is_published = true) then
+        raise exception 'Post not found' using errcode = 'P0002';
+    end if;
+
+    select l.id into v_existing
+    from public.shares l
+    where l.post_id = p_post_id and l.user_id = v_user_id
+    for update;
+
+    if v_existing is not null then
+        delete from public.shares where id = v_existing;
+        select p.shares_count into v_shares from public.posts p where p.id = p_post_id;
+        return query select false, coalesce(v_shares, 0);
+    else
+        insert into public.shares (post_id, user_id)
+        values (p_post_id, v_user_id)
+        on conflict (post_id, user_id) do nothing;
+
+        select p.shares_count into v_shares from public.posts p where p.id = p_post_id;
+        return query select true, coalesce(v_shares, 0);
+    end if;
+end;
+$$;
+
+revoke all on function public.toggle_share(uuid) from public;
+grant execute on function public.toggle_share(uuid) to authenticated;
+
+-- ---------------------------------------------------------------------------
 -- Set AI summary (separate from original content)
 -- SECURITY DEFINER so the publishable anon key can update only AI fields.
 -- ---------------------------------------------------------------------------
@@ -140,8 +230,10 @@ returns table(
     ai_summary text,
     ai_status varchar,
     likes_count integer,
+    shares_count integer,
     created_at timestamptz,
-    viewer_has_liked boolean
+    viewer_has_liked boolean,
+    viewer_has_shared boolean
 )
 language sql
 stable
@@ -155,13 +247,20 @@ as $$
         p.ai_summary,
         p.ai_status,
         p.likes_count,
+        p.shares_count,
         p.created_at,
         exists (
             select 1
             from public.likes l
             where l.post_id = p.id
               and l.user_id = auth.uid()
-        ) as viewer_has_liked
+        ) as viewer_has_liked,
+        exists (
+            select 1
+            from public.shares s
+            where s.post_id = p.id
+              and s.user_id = auth.uid()
+        ) as viewer_has_shared
     from public.posts p
     where p.is_published = true
     order by
